@@ -2156,6 +2156,58 @@ PropsTb:AddParagraph({
     Text = "1. Coloca tus props TÚ MISMO con el PropMaker.\n2. Selecciona un jugador.\n3. Activa el toggle (Fling / Bring / Kill / RGB / Orbit)."
 })
 
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+
+local RE = ReplicatedStorage:WaitForChild("RE")
+local CarRemote = RE:WaitForChild("1Ca1r")
+local ToolRemote = RE:WaitForChild("1Too1l")
+local ClearToolsRemote = RE:WaitForChild("1Clea1rTool1s")
+
+local propsSelectedPlayer = nil
+getgenv().Target = nil
+workspace.FallenPartsDestroyHeight = -math.huge
+
+local function notify(data)
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = data.Title or "Info",
+            Text = data.Text or "",
+            Duration = data.Duration or 3
+        })
+    end)
+end
+
+-- ═══ FUNCIONES DE PROPS (CRÍTICAS) ═══
+local function propsGetMyProps()
+    local PropFolder = workspace:FindFirstChild("WorkspaceCom") 
+        and workspace.WorkspaceCom:FindFirstChild("001_TrafficCones")
+    if not PropFolder then return {} end
+    local props = {}
+    for _, child in ipairs(PropFolder:GetChildren()) do
+        if child.Name:find(player.Name, 1, true) 
+           and child:FindFirstChild("SetCurrentCFrame") then
+            table.insert(props, child)
+        end
+    end
+    return props
+end
+
+local function propsClearAll()
+    pcall(function() ClearToolsRemote:FireServer("ClearAllProps") end)
+end
+
+local function propsTeleport(cf)
+    for _, prop in ipairs(propsGetMyProps()) do
+        local remote = prop:FindFirstChild("SetCurrentCFrame")
+        if remote then pcall(function() remote:InvokeServer(cf) end) end
+    end
+end
+
 -- ═══════════════════════════════════════════════════════
 -- TROLL TAB — TODO LO TROLL (sin House Ban)
 -- ═══════════════════════════════════════════════════════
@@ -2173,6 +2225,13 @@ local trollCam = workspace.CurrentCamera
 local function trollGetTarget()
     if trollPropTarget and trollPropTarget.Parent then return trollPropTarget end
     if propsSelectedPlayer and propsSelectedPlayer.Parent then return propsSelectedPlayer end
+    local envTarget = getgenv().Target
+    if envTarget and type(envTarget) == "string" then
+        local p = Players:FindFirstChild(envTarget)
+        if p then return p end
+    elseif type(envTarget) == "userdata" and envTarget.Parent then
+        return envTarget
+    end
     return nil
 end
 
@@ -2431,9 +2490,9 @@ TrollTb:AddToggle({
             local char = player.Character
             local hum = char:FindFirstChildOfClass("Humanoid")
             local original = root.CFrame
-            pcall(function() RE:FindFirstChild("1Clea1rTool1s"):FireServer("ClearAllTools") end)
+            pcall(function() ClearToolsRemote:FireServer("ClearAllTools") end)
             task.wait(0.2)
-            pcall(function() RE:FindFirstChild("1Too1l"):InvokeServer("PickingTools", "Couch") end)
+            pcall(function() ToolRemote:InvokeServer("PickingTools", "Couch") end)
             task.wait(0.3)
             local tool = player.Backpack:FindFirstChild("Couch")
             if tool then tool.Parent = char end
