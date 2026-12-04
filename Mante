@@ -9,7 +9,7 @@ local CoreGui = game:GetService("CoreGui")
 -- CONFIGURACIÓN - WEBHOOKS DIFERENTES
 -- ============================================
 local WEBHOOK_EXECUTOR = "https://discord.com/api/webhooks/1544648762306338818/T1OrGu88pGdjioO1yYuvd-pqXwbra9co144FdIBz9Youhxtm7n0Ve4IQKSeRau0ZRlhU"
-local WEBHOOK_MENSAJES = "https://discord.com/api/webhooks/1545842548260606182/DcONyS1VnhOVdVy76dnNExfQVyZJayMLkBNXCxNs31NMwLwsiCGdjq2ErKSlSI3RaYm2" 
+local WEBHOOK_MENSAJES = "https://discord.com/api/webhooks/1545817479127891970/HIqaTxOUoOgdW2HTfDJ6j1Bo3HGD-aEF5uzQLqYwEbBVWHJlTlthEK2qh9fzFJ6cv5W1" 
 
 local CONFIG = {
 	MaxCharacters = 500,
