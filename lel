@@ -1018,7 +1018,7 @@ PlaysTb:AddTextBox({
 PlaysTb:AddButton({
     Name = "▶️ Reproducir ID Manual",
     Callback = function()
-        NoGamePass(customID)
+        UniversalPlay(customID)
         notify({Title="ID Manual", Text="Reproduciendo " .. tostring(customID), Duration=2, Success=true})
     end
 })
@@ -1042,6 +1042,7 @@ PlaysTb:AddButton({
 PlaysTb:AddButton({
     Name = "⏹️ Detener Música",
     Callback = function()
+        UniversalStop()
         StopMusic()
         notify({Title="⏹️ Detenido", Text="Música parada", Duration=2})
     end
@@ -1159,7 +1160,7 @@ local function BuildList(tab, catName)
             end
             for _, s in ipairs(list) do
                 if s.name == selected then
-                    NoGamePass(s.id)
+                    UniversalPlay(s.id)
                     notify({Title=s.name, Text="¡Reproduciendo!", Duration=2, Success=true})
                     break
                 end
@@ -1243,7 +1244,7 @@ FavTb:AddButton({
             notify({Title="⚠️ Sin selección", Text="Elige una canción en el dropdown", Duration=2, Warning=true})
             return
         end
-        NoGamePass(favSelectedId)
+        UniversalPlay(favSelectedId)
         notify({Title=favSelectedName, Text="¡Reproduciendo!", Duration=2, Success=true})
     end
 })
