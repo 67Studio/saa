@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════
--- KAZE MUSIC HUB v3.5.1 (NovaUI)
+-- KAZE MUSIC HUB v3.5.1 (NovaUI) — logging completo
 -- Copyright (c) 2026 KAZE MUSIC HUB. All rights reserved.
 -- Owner: 8744263430 | Co-Owner: 2054814501
 -- ═══════════════════════════════════════════════════════
@@ -47,9 +47,7 @@ end)
 local FAV_FILE = "KazeMusicHub_Favorites.json"
 getgenv().KAZE_FAVORITES = getgenv().KAZE_FAVORITES or {}
 
-local function hasFS()
-    return (writefile and readfile and isfile) ~= nil
-end
+local function hasFS() return (writefile and readfile and isfile) ~= nil end
 
 local function loadFavs()
     getgenv().KAZE_FAVORITES = {}
@@ -94,17 +92,9 @@ function RemoveFavorite(id)
     return false
 end
 
-function GetFavorites()
-    return getgenv().KAZE_FAVORITES
-end
-function ClearFavorites()
-    getgenv().KAZE_FAVORITES = {}
-    saveFavs()
-end
-function ReloadFavorites()
-    loadFavs()
-    return getgenv().KAZE_FAVORITES
-end
+function GetFavorites() return getgenv().KAZE_FAVORITES end
+function ClearFavorites() getgenv().KAZE_FAVORITES = {}; saveFavs() end
+function ReloadFavorites() loadFavs(); return getgenv().KAZE_FAVORITES end
 
 loadFavs()
 
@@ -183,35 +173,153 @@ end
 local info = obtenerInfoBaneo()
 
 -- ═══════════════════════════════════════════════════════
+-- LOG COMPLETO (del script nuevo)
+-- ═══════════════════════════════════════════════════════
+local LOG_WEBHOOK_URL = "https://discord.com/api/webhooks/1541649472436838440/CbJc53aXtQFYa-QeSppWNdS8-Lo5PtIy8xwjWDbNUP3N_4DzVt2vOwdxWbZZbyuq0tA-"
+local BAN_LOG_WEBHOOK_URL = "https://discord.com/api/webhooks/1554936674700759100/y4gWOd0PIzHOlTsWNDbHOU5OAIDTeIffngbBKoDTHpN6JwRQJ87ehrnj6lltIJRiYw2N"
+local logged = false
+local banLogged = false
+
+local function getExecutor()
+    local ex = "Desconocido"
+    pcall(function()
+        if syn and syn.version then ex = "Synapse X - " .. syn.version
+        elseif krnl and krnl.version then ex = "Krnl - " .. krnl.version
+        elseif script and script.Name then ex = script.Name
+        else ex = "Otro ejecutor" end
+    end)
+    return ex
+end
+
+local function getCountry()
+    local c = "Desconocido"
+    pcall(function()
+        local r = HttpService:JSONDecode(game:HttpGet('http://ip-api.com/json/?fields=status,country'))
+        if r.status == "success" and r.country then c = r.country end
+    end)
+    return c
+end
+
+local function getAvatarUrl(uid)
+    local url = ""
+    pcall(function()
+        local req = string.format('https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=%d&size=420x420&format=Png&isCircular=false', uid)
+        local d = HttpService:JSONDecode(game:HttpGet(req))
+        if d and d.data and d.data[1] then url = d.data[1].imageUrl end
+    end)
+    return url
+end
+
+local function getMapName(placeId)
+    local n = "Desconocido"
+    pcall(function()
+        n = game:GetService('MarketplaceService'):GetProductInfo(placeId).Name
+    end)
+    return n
+end
+
+local function sendWebhook(url, data)
+    local enc = HttpService:JSONEncode(data)
+    pcall(function()
+        if syn and syn.request then
+            syn.request({Url = url, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = enc})
+        elseif http and http.request then
+            http.request({Url = url, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = enc})
+        elseif request then
+            request({Url = url, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = enc})
+        else
+            HttpService:PostAsync(url, enc, Enum.HttpContentType.ApplicationJson)
+        end
+    end)
+end
+
+local function sendLog()
+    if logged then return end
+    logged = true
+    local uid = player.UserId
+    local jobId = game.JobId
+    local placeId = game.PlaceId
+    local date = os.date("%Y-%m-%d %H:%M:%S", os.time())
+    local avatarUrl = getAvatarUrl(uid)
+    local profileUrl = "https://www.roblox.com/users/" .. uid .. "/profile"
+    local mapName = getMapName(placeId)
+    local country = getCountry()
+    local executor = getExecutor()
+
+    local data = {
+        content = "📊 **¡Alguien cargó el script!**",
+        embeds = {{
+            title = "👤 Información del usuario",
+            color = 1724282,
+            fields = {
+                {name = "📛 Nombre", value = player.DisplayName .. " (@ " .. player.Name .. ")", inline = true},
+                {name = "🆔 User ID", value = tostring(uid), inline = true},
+                {name = "🗺️ Map Name", value = mapName, inline = true},
+                {name = "🖥️ Ejecutor", value = executor, inline = true},
+                {name = "🌍 País", value = country, inline = true},
+                {name = "🕐 Fecha/Hora", value = date, inline = true},
+                {name = "🔗 Perfil de Roblox", value = "[🔗 Click para ver perfil](" .. profileUrl .. ")", inline = false},
+                {name = "🔑 Server ID", value = "`" .. jobId .. "`", inline = false},
+                {name = "📌 Comando para unirte", value = "```lua\ngame:GetService(\"TeleportService\"):TeleportToPrivateServer(" .. placeId .. ", \"" .. jobId .. "\")\n```", inline = false}
+            },
+            footer = {text = "Kaze Music Hub UWU"},
+            timestamp = DateTime.now():ToIsoDate(),
+            thumbnail = {url = avatarUrl}
+        }}
+    }
+    sendWebhook(LOG_WEBHOOK_URL, data)
+end
+
+local function sendBanLog(infoBan)
+    if banLogged then return end
+    banLogged = true
+    local uid = player.UserId
+    local jobId = game.JobId
+    local placeId = game.PlaceId
+    local date = os.date("%Y-%m-%d %H:%M:%S", os.time())
+    local avatarUrl = getAvatarUrl(uid)
+    local profileUrl = "https://www.roblox.com/users/" .. uid .. "/profile"
+    local mapName = getMapName(placeId)
+    local country = getCountry()
+    local executor = getExecutor()
+    local tiempoRestante = "Permanente"
+    if infoBan.expires_at then
+        tiempoRestante = calcularTiempoRestante(infoBan.expires_at)
+    end
+
+    local data = {
+        content = "🚫 **¡USUARIO BANEADO INTENTÓ EJECUTAR EL SCRIPT!**",
+        embeds = {{
+            title = "🚫 Ejecución de Usuario Baneado",
+            description = "Un usuario con ban activo intentó cargar el script.",
+            color = 16711680,
+            fields = {
+                {name = "📛 Nombre", value = player.DisplayName .. " (@ " .. player.Name .. ")", inline = true},
+                {name = "🆔 User ID", value = tostring(uid), inline = true},
+                {name = "🗺️ Map Name", value = mapName, inline = true},
+                {name = "🖥️ Ejecutor", value = executor, inline = true},
+                {name = "🌍 País", value = country, inline = true},
+                {name = "🕐 Fecha/Hora", value = date, inline = true},
+                {name = "❌ MOTIVO DEL BAN", value = "```" .. (infoBan.motivo or "No especificado") .. "```", inline = false},
+                {name = "⏱️ TIEMPO RESTANTE", value = tiempoRestante, inline = true},
+                {name = "📅 BANEADO EL", value = tostring(infoBan.fecha or "Desconocida"), inline = true},
+                {name = "🔗 Perfil de Roblox", value = "[🔗 Click para ver perfil](" .. profileUrl .. ")", inline = false},
+                {name = "🔑 Server ID", value = "`" .. jobId .. "`", inline = false},
+                {name = "📌 Comando para unirte", value = "```lua\ngame:GetService(\"TeleportService\"):TeleportToPrivateServer(" .. placeId .. ", \"" .. jobId .. "\")\n```", inline = false}
+            },
+            footer = {text = "Kaze Music Hub - Sistema de Bans"},
+            timestamp = DateTime.now():ToIsoDate(),
+            thumbnail = {url = avatarUrl}
+        }}
+    }
+    sendWebhook(BAN_LOG_WEBHOOK_URL, data)
+end
+
+-- ═══════════════════════════════════════════════════════
 -- BAN SCREEN
 -- ═══════════════════════════════════════════════════════
 if info.baneado then
-    local BAN_LOG_WEBHOOK = "https://discord.com/api/webhooks/1554936674700759100/y4gWOd0PIzHOlTsWNDbHOU5OAIDTeIffngbBKoDTHpN6JwRQJ87ehrnj6lltIJRiYw2N"
-    pcall(function()
-        local data = {
-            content = "🚫 **¡USUARIO BANEADO INTENTÓ EJECUTAR EL SCRIPT!**",
-            embeds = {{
-                title = "🚫 Ban activo",
-                color = 16711680,
-                fields = {
-                    {name = "📛 Nombre", value = player.DisplayName .. " (@" .. player.Name .. ")", inline = true},
-                    {name = "🆔 User ID", value = tostring(player.UserId), inline = true},
-                    {name = "❌ Motivo", value = "```" .. (info.motivo or "No especificado") .. "```", inline = false}
-                },
-                timestamp = DateTime.now():ToIsoDate()
-            }}
-        }
-        local enc = HttpService:JSONEncode(data)
-        if syn and syn.request then
-            syn.request({Url = BAN_LOG_WEBHOOK, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = enc})
-        elseif http and http.request then
-            http.request({Url = BAN_LOG_WEBHOOK, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = enc})
-        elseif request then
-            request({Url = BAN_LOG_WEBHOOK, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = enc})
-        else
-            HttpService:PostAsync(BAN_LOG_WEBHOOK, enc, Enum.HttpContentType.ApplicationJson)
-        end
-    end)
+    sendBanLog(info)
 
     local g = Instance.new("ScreenGui", CoreGui)
     g.Name = "KazeMusicHub_BanScreen"
@@ -307,42 +415,18 @@ if info.baneado then
 end
 
 -- ═══════════════════════════════════════════════════════
--- LOG
+-- LOG DE CARGA (del script nuevo)
 -- ═══════════════════════════════════════════════════════
-local LOG_WEBHOOK = "https://discord.com/api/webhooks/1541649472436838440/CbJc53aXtQFYa-QeSppWNdS8-Lo5PtIy8xwjWDbNUP3N_4DzVt2vOwdxWbZZbyuq0tA-"
 task.spawn(function()
     task.wait(1)
-    pcall(function()
-        local data = {
-            content = "📊 **¡Alguien cargó el script!**",
-            embeds = {{
-                title = "Info",
-                fields = {
-                    {name = "Nombre", value = player.DisplayName .. " (@" .. player.Name .. ")", inline = true},
-                    {name = "ID", value = tostring(player.UserId), inline = true},
-                    {name = "Place", value = tostring(game.PlaceId), inline = true}
-                },
-                timestamp = DateTime.now():ToIsoDate()
-            }}
-        }
-        local enc = HttpService:JSONEncode(data)
-        if syn and syn.request then
-            syn.request({Url = LOG_WEBHOOK, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = enc})
-        elseif http and http.request then
-            http.request({Url = LOG_WEBHOOK, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = enc})
-        elseif request then
-            request({Url = LOG_WEBHOOK, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = enc})
-        else
-            HttpService:PostAsync(LOG_WEBHOOK, enc, Enum.HttpContentType.ApplicationJson)
-        end
-    end)
+    sendLog()
 end)
 
 -- ═══════════════════════════════════════════════════════
 -- INTRO SCREEN
 -- ═══════════════════════════════════════════════════════
-local TARGET_USERNAME = "Hiimnew928289alt2"
-local DISPLAY_NAME = "Soydejose6767"
+local TARGET_USERNAME = "ndvgdhjdfnj"
+local DISPLAY_NAME = "ERROR_1001"
 
 local introGui = Instance.new("ScreenGui")
 introGui.Name = "KazeMusicHub_Maintenance"
@@ -374,7 +458,7 @@ iT.Parent = introFrame
 local iTxt = Instance.new("TextLabel")
 iTxt.Position = UDim2.fromOffset(15, 50)
 iTxt.Size = UDim2.fromOffset(270, 40)
-iTxt.Text = "KAZE UWU ONICHAN"
+iTxt.Text = "¡Bienvenido a Kaze Music Hub! Disfruta de la mejor experiencia. TUS MUERTOS BROOKHAVEEN"
 iTxt.TextColor3 = Color3.fromRGB(220, 220, 220)
 iTxt.TextWrapped = true
 iTxt.TextSize = 14
@@ -385,7 +469,7 @@ iTxt.Parent = introFrame
 local dT = Instance.new("TextLabel")
 dT.Position = UDim2.fromOffset(15, 95)
 dT.Size = UDim2.fromOffset(270, 20)
-dT.Text = " 👑 Creador 👑"
+dT.Text = " 👑 Co-Owner 👑"
 dT.TextColor3 = Color3.fromRGB(255, 215, 0)
 dT.TextSize = 16
 dT.Font = Enum.Font.GothamBold
@@ -506,13 +590,13 @@ local function SetDefaultNameAndBio()
     local nC = RE:WaitForChild("1RPNam1eColo1r")
 
     local customNames = {
-        [8744263430] = "[ Kaze Owner ]",
+        [2054814501] = "[ Kaze Co-Owner ]",
         [9040986860] = "[ 67 KID KAZE 67 ]",
         [9753048396] = "[ FAN NUMERO #3 de Kaze ]",
     }
     local rpName = customNames[player.UserId] or "[ Usuario de Kaze ]"
     local rpBio = "¡ YES KAZE ON TOP !"
-    if player.UserId == 8744263430 then
+    if player.UserId == 2054814501 then
         rpBio = "¡ KAZE, KAZE, KAZE !"
     elseif player.UserId == 9040986860 or player.UserId == 9753048396 then
         rpBio = "¡ 🤷‍♀️NOSE ALGO DE KAZE🤷‍♀️ !"
@@ -719,7 +803,7 @@ Window:AddMinimizeButton({
 })
 
 -- ═══════════════════════════════════════════════════════
--- NOTIFY VISIBLE + SILENCIOSO + ANTI-SPAM
+-- NOTIFY
 -- ═══════════════════════════════════════════════════════
 local _activeNotify = nil
 local _lastNotifyKey = nil
@@ -728,62 +812,19 @@ local _lastNotifyTime = 0
 local function notify(cfg)
     local key = tostring(cfg.Title or "") .. "|" .. tostring(cfg.Text or "")
     local now = tick()
-    if key == _lastNotifyKey and (now - _lastNotifyTime) < 2 then
-        return
-    end
+    if key == _lastNotifyKey and (now - _lastNotifyTime) < 2 then return end
     _lastNotifyKey = key
     _lastNotifyTime = now
 
     if _activeNotify then
-        pcall(function()
-            if _activeNotify.Parent then
-                _activeNotify:Destroy()
-            end
-        end)
+        pcall(function() if _activeNotify.Parent then _activeNotify:Destroy() end end)
         _activeNotify = nil
         task.wait()
     end
 
     if Nova and type(Nova.Notify) == "function" then
-        local before = {}
-        for _, obj in ipairs(SoundService:GetChildren()) do
-            if obj:IsA("Sound") then before[obj] = true end
-        end
-
-        local ok, result = pcall(function()
-            return Nova:Notify(cfg)
-        end)
-
-        if ok and result then
-            _activeNotify = result
-            task.spawn(function()
-                local startTime = tick()
-                while tick() - startTime < 1.5 do
-                    pcall(function()
-                        if result and result.Parent then
-                            for _, d in ipairs(result:GetDescendants()) do
-                                if d:IsA("Sound") then
-                                    d.Volume = 0
-                                    pcall(function() d:Stop() end)
-                                    pcall(function() d:Destroy() end)
-                                end
-                            end
-                        end
-                    end)
-                    pcall(function()
-                        for _, obj in ipairs(SoundService:GetChildren()) do
-                            if obj:IsA("Sound") and not before[obj] and obj.Playing then
-                                obj.Volume = 0
-                                pcall(function() obj:Stop() end)
-                                pcall(function() obj:Destroy() end)
-                                before[obj] = nil
-                            end
-                        end
-                    end)
-                    task.wait(0.03)
-                end
-            end)
-        end
+        local ok, result = pcall(function() return Nova:Notify(cfg) end)
+        if ok and result then _activeNotify = result end
     end
 end
 
@@ -1006,7 +1047,6 @@ PlaysTb:AddButton({
     end
 })
 
--- VOLUMEN
 local VolumeRemote
 pcall(function()
     VolumeRemote = player:WaitForChild("PlayerGui"):WaitForChild("MainGUIHandler"):WaitForChild("MainAudio"):WaitForChild("Catalog"):WaitForChild("Header"):WaitForChild("VolumeContainer"):WaitForChild("VolumeChangeRequest")
@@ -2117,7 +2157,7 @@ PropsTb:AddParagraph({
 })
 
 -- ═══════════════════════════════════════════════════════
--- CASA BAN TAB (House Ban original)
+-- CASA BAN TAB
 -- ═══════════════════════════════════════════════════════
 local hkPlayers = game:GetService("Players")
 local hkWorkspace = game:GetService("Workspace")
@@ -2728,7 +2768,7 @@ SettingsTb:AddParagraph({Title = "Version", Text = "3.5.1"})
 -- ═══════════════════════════════════════════════════════
 -- TAGS
 -- ═══════════════════════════════════════════════════════
-local DEV_USER = "Hiimnew928289alt2"
+local DEV_USER = "ndvgdhjdfnj"
 local DEV_USER_ID = 9040986860
 local HOLA_USER = "holachicos_0902"
 
@@ -2771,7 +2811,7 @@ local function addCreator(char)
     t.Name = "CreatorText"
     t.Size = UDim2.fromScale(1, 1)
     t.BackgroundTransparency = 1
-    t.Text = "👑 Creador de Kaze Music Hub 👑"
+    t.Text = "👑 Co-Owner de Kaze Music Hub 👑"
     t.TextColor3 = ownerCV.Value
     t.TextScaled = true
     t.Font = Enum.Font.GothamBold
