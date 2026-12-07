@@ -20,8 +20,6 @@ local PARTNER3_USERNAME = "Noxd901"
 local PARTNER3_DISPLAY = "Soydepedrito6767"
 
 -- ===== TEXTOS (añade o quita los que quieras) =====
--- Cada texto se escribe letra a letra, espera un poco y se borra
--- letra a letra antes de escribir el siguiente.
 local INTRO_MESSAGES = {
     "PENSABAN QUE KAZE SE IBA?",
     "NO, KAZE NUNCA SE VA!",
