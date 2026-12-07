@@ -16,7 +16,7 @@ local CONFIG = {
 	ButtonText = "Enviar mensaje para el creador",
 	Title = "Mensaje para el creador",
 	ButtonPosition = UDim2.new(0.5, 0, 0.80, 0),
-	MaintenanceMessage = "BROOK PARCHEO LO DE PONER MUSICA YA NO FUNCIONA. QUEREIS QUE PONGA EL CHAT DE KAZE PARA HABLAR?",
+	MaintenanceMessage = "KAZE SE VA PAR SIEMPRE MUCHAS GRACIAS POR TU APOYO Y ADIOS!!!!!!!",
 	ThanksMessage = "Muchas gracias por tu mensaje!"
 }
 
