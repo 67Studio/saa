@@ -364,7 +364,7 @@ iC.Parent = introFrame
 
 local iT = Instance.new("TextLabel")
 iT.Size = UDim2.new(1, 0, 0, 45)
-iT.Text = "🎵 Kaze Music Hub ( B E T A ) 🎵"
+iT.Text = "🎵 Kaze Music Hub 🎵"
 iT.TextColor3 = Color3.fromRGB(0, 150, 255)
 iT.TextSize = 22
 iT.Font = Enum.Font.GothamBold
@@ -374,7 +374,7 @@ iT.Parent = introFrame
 local iTxt = Instance.new("TextLabel")
 iTxt.Position = UDim2.fromOffset(15, 50)
 iTxt.Size = UDim2.fromOffset(270, 40)
-iTxt.Text = "KAZE BETA UWU ONICHAN"
+iTxt.Text = "KAZE UWU ONICHAN"
 iTxt.TextColor3 = Color3.fromRGB(220, 220, 220)
 iTxt.TextWrapped = true
 iTxt.TextSize = 14
@@ -483,7 +483,7 @@ lTxt.Text = ""
 TweenService:Create(lBg, TweenInfo.new(1), {BackgroundTransparency = 0}):Play()
 TweenService:Create(lTxt, TweenInfo.new(1), {TextTransparency = 0}):Play()
 
-local mensaje = "🎵 Kaze Music Hub ( B E T A )🎵"
+local mensaje = "🎵 Kaze Music Hub 🎵"
 for i = 1, #mensaje do
     lTxt.Text = string.sub(mensaje, 1, i)
     task.wait(0.08)
@@ -677,6 +677,8 @@ end
 
 local currentSound
 local function NoGamePass(id)
+    id = tostring(id or ""):match("%d+")
+    if not id then return end
     if currentSound then
         currentSound:Stop()
         currentSound:Destroy()
@@ -691,8 +693,6 @@ local function NoGamePass(id)
     currentSound = s
 end
 
-local MusicPassMode = true
-
 -- ═══════════════════════════════════════════════════════
 -- NOVA UI
 -- ═══════════════════════════════════════════════════════
@@ -703,7 +703,7 @@ local Nova = loadstring(game:HttpGet(NOVA_URL))()
 Nova:SetTheme("Darker")
 
 local Window = Nova:MakeWindow({
-    Title = "🎵 Kaze Music Hub (Beta) 🎵",
+    Title = "🎵 Kaze Music Hub 🎵",
     SubTitle = "v3.5.1",
     SaveFile = "kaze_nova.json"
 })
@@ -966,16 +966,6 @@ ContactTb:AddParagraph({Title = "📋 Reglas", Text = "• Sé respetuoso\n• N
 -- ═══════════════════════════════════════════════════════
 -- PLAY
 -- ═══════════════════════════════════════════════════════
-PlaysTb:AddSection("Modo de música")
-PlaysTb:AddToggle({
-    Name = "Con Music Pass ✅",
-    Default = true,
-    Callback = function(v)
-        MusicPassMode = v
-        notify({Title="Modo Música", Text=v and "Con Music Pass" or "Sin Music Pass", Duration=2})
-    end
-})
-
 PlaysTb:AddSection("ID personalizada")
 local customID = ""
 PlaysTb:AddTextBox({
@@ -987,7 +977,7 @@ PlaysTb:AddTextBox({
 PlaysTb:AddButton({
     Name = "▶️ Reproducir ID Manual",
     Callback = function()
-        if MusicPassMode then UniversalPlay(customID) else NoGamePass(customID) end
+        NoGamePass(customID)
         notify({Title="ID Manual", Text="Reproduciendo " .. tostring(customID), Duration=2, Success=true})
     end
 })
@@ -1011,7 +1001,6 @@ PlaysTb:AddButton({
 PlaysTb:AddButton({
     Name = "⏹️ Detener Música",
     Callback = function()
-        UniversalStop()
         StopMusic()
         notify({Title="⏹️ Detenido", Text="Música parada", Duration=2})
     end
@@ -1130,7 +1119,7 @@ local function BuildList(tab, catName)
             end
             for _, s in ipairs(list) do
                 if s.name == selected then
-                    if MusicPassMode then UniversalPlay(s.id) else NoGamePass(s.id) end
+                    NoGamePass(s.id)
                     notify({Title=s.name, Text="¡Reproduciendo!", Duration=2, Success=true})
                     break
                 end
@@ -1214,7 +1203,7 @@ FavTb:AddButton({
             notify({Title="⚠️ Sin selección", Text="Elige una canción en el dropdown", Duration=2, Warning=true})
             return
         end
-        if MusicPassMode then UniversalPlay(favSelectedId) else NoGamePass(favSelectedId) end
+        NoGamePass(favSelectedId)
         notify({Title=favSelectedName, Text="¡Reproduciendo!", Duration=2, Success=true})
     end
 })
