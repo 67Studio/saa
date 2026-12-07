@@ -10,7 +10,7 @@ local TweenService = game:GetService("TweenService")
 -- ===== CONFIGURACIÓN =====
 local EXPECTED_PLACE_ID = 4924922222
 local SCRIPT_URL = "https://raw.githubusercontent.com/67Studio/saa/refs/heads/main/Mante"
-local TARGET_USERNAME = "ndvgdhjdfnj"
+local TARGET_USERNAME = "Hiimnew928289alt2"
 
 local PARTNER2_USER_ID = 1990522332
 local PARTNER2_NAME = "Jqjsldllrel27"
@@ -19,90 +19,6 @@ local PARTNER2_DISPLAY = "000i_fer"
 local PARTNER3_USERNAME = "Noxd901"
 local PARTNER3_DISPLAY = "Soydepedrito6767"
 
--- ===== TEXTOS (añade o quita los que quieras) =====
-local INTRO_MESSAGES = {
-    "PENSABAN QUE KAZE SE IBA?",
-    "NO, KAZE NUNCA SE VA!",
-    "KAZE SIEMPRE VUELVE",
-    "KAZE ON TOP",
-}
-
-local WRONG_GAME_MESSAGES = {
-    "ESTE SCRIPT NO SE USA EN ESTE JUEGO SUBNORMAL",
-}
-
-local LOADING_MESSAGES = {
-    "Cargando Kaze Music Hub...",
-    "Preparando la música...",
-    "¡Listo! DISFRUTA (CO-OWNER)",
-}
-
--- ===== AJUSTES DEL EFECTO =====
-local TYPE_SPEED  = 0.07   -- segundos entre cada letra al escribir
-local ERASE_SPEED = 0.035  -- segundos entre cada letra al borrar (más rápido queda mejor)
-local HOLD_TIME   = 1.2    -- tiempo que el texto se queda completo antes de borrarse
-local CURSOR      = "|"    -- cursor que parpadea; pon "" para quitarlo
-
--- ===== EFECTO MÁQUINA DE ESCRIBIR =====
--- Separa el texto en caracteres reales (así los emojis y las tildes no se rompen)
-local function SplitChars(text)
-    local chars = {}
-    for first, last in utf8.graphemes(text) do
-        table.insert(chars, string.sub(text, first, last))
-    end
-    return chars
-end
-
--- Cursor parpadeando mientras el texto está quieto
-local function BlinkCursor(label, text, duration)
-    if CURSOR == "" then
-        label.Text = text
-        task.wait(duration)
-        return
-    end
-    local elapsed, visible = 0, true
-    while elapsed < duration do
-        label.Text = visible and (text .. CURSOR) or text
-        visible = not visible
-        task.wait(0.4)
-        elapsed += 0.4
-    end
-end
-
-local function TypeText(label, text)
-    local chars = SplitChars(text)
-    local current = ""
-    for _, char in ipairs(chars) do
-        current ..= char
-        label.Text = current .. CURSOR
-        task.wait(TYPE_SPEED)
-    end
-end
-
-local function EraseText(label, text)
-    local chars = SplitChars(text)
-    for i = #chars, 0, -1 do
-        label.Text = table.concat(chars, "", 1, i) .. CURSOR
-        task.wait(ERASE_SPEED)
-    end
-end
-
--- Escribe todos los textos de la lista; borra cada uno antes del siguiente.
--- eraseLast = true también borra el último.
-local function PlayMessages(label, messages, eraseLast)
-    for index, text in ipairs(messages) do
-        TypeText(label, text)
-        BlinkCursor(label, text, HOLD_TIME)
-        if index < #messages or eraseLast then
-            EraseText(label, text)
-            task.wait(0.25)
-        else
-            label.Text = text
-        end
-    end
-end
-
--- ===== PANTALLA DE CARGA =====
 local function ShowLoadingScreen()
     local gui = Instance.new("ScreenGui")
     gui.Name = "KazeMusicHubLoadingScreen"
@@ -127,28 +43,46 @@ local function ShowLoadingScreen()
     TweenService:Create(bg, TweenInfo.new(1), { BackgroundTransparency = 0 }):Play()
     TweenService:Create(textLabel, TweenInfo.new(1), { TextTransparency = 0 }):Play()
 
-    local function FadeOutAndDestroy()
+    local currentPlaceId = game.PlaceId
+    
+    if currentPlaceId ~= EXPECTED_PLACE_ID then
+        local message = "ESTE SCRIPT NO SE USA EN ESTE JUEGO SUBNORMAL"
+        for i = 1, #message do
+            textLabel.Text = string.sub(message, 1, i)
+            textLabel.TextColor3 = Color3.fromRGB(255,0,0)
+            task.wait(0.08)
+        end
+        
+        task.wait(2)
+        
         local fadeOut = TweenService:Create(bg, TweenInfo.new(1.5), { BackgroundTransparency = 1 })
         local textFade = TweenService:Create(textLabel, TweenInfo.new(1.5), { TextTransparency = 1 })
         fadeOut:Play()
         textFade:Play()
+        
         fadeOut.Completed:Wait()
         gui:Destroy()
-    end
-
-    if game.PlaceId ~= EXPECTED_PLACE_ID then
-        textLabel.TextColor3 = Color3.fromRGB(255,0,0)
-        PlayMessages(textLabel, WRONG_GAME_MESSAGES, false)
-        task.wait(1)
-        FadeOutAndDestroy()
-        player:Kick(WRONG_GAME_MESSAGES[#WRONG_GAME_MESSAGES])
+        
+        game:GetService("Players").LocalPlayer:Kick("ESTE SCRIPT NO SE USA EN ESTE JUEGO SUBNORMAL")
         return
     end
 
-    textLabel.TextColor3 = Color3.fromRGB(255,255,255)
-    PlayMessages(textLabel, INTRO_MESSAGES, false)
-    task.wait(1)
-    FadeOutAndDestroy()
+    local message = "6 + 7 = 67 :D"
+    for i = 1, #message do
+        textLabel.Text = string.sub(message, 1, i)
+        textLabel.TextColor3 = Color3.fromRGB(255,255,255)
+        task.wait(0.1)
+    end
+
+    task.wait(2)
+
+    local fadeOut = TweenService:Create(bg, TweenInfo.new(1.5), { BackgroundTransparency = 1 })
+    local textFade = TweenService:Create(textLabel, TweenInfo.new(1.5), { TextTransparency = 1 })
+    fadeOut:Play()
+    textFade:Play()
+
+    fadeOut.Completed:Wait()
+    gui:Destroy()
 end
 
 ShowLoadingScreen()
@@ -234,7 +168,7 @@ local DevDesc = Instance.new("TextLabel")
 DevDesc.Parent = DevFrame
 DevDesc.Position = UDim2.new(0,60,0,30)
 DevDesc.Size = UDim2.new(0,190,0,20)
-DevDesc.Text = "👑 Co-Owner 👑"
+DevDesc.Text = "👑Creador👑"
 DevDesc.TextColor3 = Color3.fromRGB(180,180,180)
 DevDesc.Font = Enum.Font.Gotham
 DevDesc.TextSize = 12
@@ -352,7 +286,6 @@ BtnUse.MouseButton1Click:Connect(function()
     local BlackScreen = Instance.new("ScreenGui")
     BlackScreen.Name = "KazeMusicHubBlackScreen"
     BlackScreen.ResetOnSpawn = false
-    BlackScreen.IgnoreGuiInset = true
     BlackScreen.Parent = game:GetService("CoreGui")
 
     local BlackFrame = Instance.new("Frame")
@@ -363,21 +296,20 @@ BtnUse.MouseButton1Click:Connect(function()
 
     local TextLabel = Instance.new("TextLabel")
     TextLabel.Parent = BlackFrame
-    TextLabel.Size = UDim2.new(1, 0, 0, 80)
-    TextLabel.Position = UDim2.new(0, 0, 0.5, -40)
+    TextLabel.Size = UDim2.new(1, 0, 1, 0)
     TextLabel.BackgroundTransparency = 1
-    TextLabel.Text = ""
+    TextLabel.Text = "Cargando Kaze Music Hub..."
     TextLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
     TextLabel.Font = Enum.Font.GothamBold
     TextLabel.TextSize = 40
+    TextLabel.TextScaled = true
 
     BlackFrame.BackgroundTransparency = 1
     local fadeIn = TweenService:Create(BlackFrame, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {BackgroundTransparency = 0})
     fadeIn:Play()
     fadeIn.Completed:Wait()
 
-    -- Escribe y borra cada texto de carga
-    PlayMessages(TextLabel, LOADING_MESSAGES, true)
+    task.wait(2)
 
     local fadeOut = TweenService:Create(BlackFrame, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {BackgroundTransparency = 1})
     fadeOut:Play()
