@@ -2143,7 +2143,7 @@ PropsTb:AddParagraph({
 })
 
 -- ═══════════════════════════════════════════════════════
--- CASA BAN TAB — FULL (ARRIVAL TRIGGER)
+-- CASA BAN TAB — FULL (ARM ONCE, PLACE AT DESTINATION)
 -- ═══════════════════════════════════════════════════════
 local hkPlayers = game:GetService("Players")
 local hkWorkspace = game:GetService("Workspace")
@@ -2387,7 +2387,7 @@ local function hkEquiparCreadorObjetos()
     return false
 end
 
--- ─── REQUEST PROP ───────────────────────────────────────
+-- ─── REQUEST PROP (FIRES ONCE) ──────────────────────────
 local function hkSolicitarSilla()
     local evento = hkRS:FindFirstChild("RE")
     if evento then evento = evento:FindFirstChild("1Clea1rTool1s") end
@@ -2398,11 +2398,16 @@ local function hkSolicitarSilla()
     return true
 end
 
--- ─── PLACE (Tool_PropMake) ──────────────────────────────
+-- ─── PLACE (Tool_PropMake AT hkPosicionDestino) ─────────
 local function hkColocarSilla(posicion)
     local personaje = hkMe.Character
     if not personaje then return false end
     local herramienta = personaje:FindFirstChild("PropMaker")
+    if not herramienta then
+        hkEquiparCreadorObjetos()
+        task.wait(0.2)
+        herramienta = personaje:FindFirstChild("PropMaker")
+    end
     if not herramienta then return false end
     local evento = herramienta:FindFirstChild("Tool_PropMake")
     if not evento then return false end
@@ -2422,7 +2427,7 @@ local function hkColocarSilla(posicion)
     return true
 end
 
--- ─── TELEPORT + PLACE (NO CLEAR HERE) ───────────────────
+-- ─── TELEPORT + CLEAR ONCE + EQUIP ONCE + ARM ONCE + PLACE ─
 local function hkTeletransportarYColocar()
     hkActivarAntiSentarse()
     local personaje = hkMe.Character
@@ -2433,15 +2438,23 @@ local function hkTeletransportarYColocar()
     raiz.CFrame = CFrame.new(hkPosicionDestino)
     task.wait(0.8)
 
+    -- CLEAR ONCE
+    hkLimpiarObjetos()
+    task.wait(0.5)
+
+    -- EQUIP ONCE
+    hkEquiparCreadorObjetos()
+    task.wait(0.5)
+
+    -- ARM ONCE — RequestingPropName fires a single time
+    hkSolicitarSilla()
+    task.wait(0.5)
+
     local conos = nil
     for intento = 1, 20 do
         if not hkRunning then break end
-        hkEquiparCreadorObjetos()
-        task.wait(0.5)
 
-        hkSolicitarSilla()
-        task.wait(0.5)
-
+        -- Tool_PropMake fires at hkPosicionDestino every attempt
         hkColocarSilla(hkPosicionDestino)
         task.wait(1.0)
 
