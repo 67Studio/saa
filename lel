@@ -697,7 +697,7 @@ local MusicPassMode = true
 -- NOVA UI
 -- ═══════════════════════════════════════════════════════
 local NOVA_URL = "https://raw.githubusercontent.com/67Studio/A/refs/heads/main/Novaui"
-local MY_ICON = "https://raw.githubusercontent.com/67Studio/A/refs/heads/main/ph.png"
+local MY_ICON = "https://raw.githubusercontent.com/67Studio/A/refs/heads/main/67.png"
 
 local Nova = loadstring(game:HttpGet(NOVA_URL))()
 Nova:SetTheme("Darker")
