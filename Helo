@@ -33,7 +33,8 @@ local WRONG_GAME_MESSAGES = {
 
 local LOADING_MESSAGES = {
     "Cargando Kaze Music Hub...",
-    "Preparando la música...",
+    "MAX MI SECRETARIO EL QUE ME APOYA SIEMPRE T AMO",
+    "MILU MI HATER NUMERO 1 SU MAE",
     "¡Listo! DISFRUTA (CO-OWNER)",
 }
 
