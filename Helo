@@ -32,14 +32,14 @@ local WRONG_GAME_MESSAGES = {
 }
 
 local LOADING_MESSAGES = {
-    "Cargando Kaze Music Hub...",
+    "Las canciones no suenan para la otra gente, BROOK PARCHEO LO D PONER MUSICA PARA TODOS",
     "MAX MI SECRETARIO EL QUE ME APOYA SIEMPRE T AMO",
     "MILU MI HATER NUMERO 1 SU MAE",
     "¡Listo! DISFRUTA (CO-OWNER)",
 }
 
 -- ===== AJUSTES DEL EFECTO =====
-local TYPE_SPEED  = 0.07   -- segundos entre cada letra al escribir
+local TYPE_SPEED  = 0.001   -- segundos entre cada letra al escribir
 local ERASE_SPEED = 0.035  -- segundos entre cada letra al borrar (más rápido queda mejor)
 local HOLD_TIME   = 1.2    -- tiempo que el texto se queda completo antes de borrarse
 local CURSOR      = "|"    -- cursor que parpadea; pon "" para quitarlo
@@ -115,15 +115,16 @@ local function ShowLoadingScreen()
     bg.BackgroundColor3 = Color3.fromRGB(10,10,10)
 
     local textLabel = Instance.new("TextLabel", bg)
-    textLabel.Size = UDim2.new(1,0,0,150)
-    textLabel.Position = UDim2.new(0,0,0.5,-75)
+    textLabel.Size = UDim2.new(1,-60,0,260)
+    textLabel.Position = UDim2.new(0,30,0.5,-130)
     textLabel.BackgroundTransparency = 1
     textLabel.TextColor3 = Color3.fromRGB(255,255,255)
     textLabel.TextStrokeTransparency = 0.5
     textLabel.Font = Enum.Font.GothamBold
-    textLabel.TextSize = 27
+    textLabel.TextSize = 24
     textLabel.TextTransparency = 1
     textLabel.Text = ""
+    textLabel.TextWrapped = true
 
     TweenService:Create(bg, TweenInfo.new(1), { BackgroundTransparency = 0 }):Play()
     TweenService:Create(textLabel, TweenInfo.new(1), { TextTransparency = 0 }):Play()
@@ -364,13 +365,14 @@ BtnUse.MouseButton1Click:Connect(function()
 
     local TextLabel = Instance.new("TextLabel")
     TextLabel.Parent = BlackFrame
-    TextLabel.Size = UDim2.new(1, 0, 0, 80)
-    TextLabel.Position = UDim2.new(0, 0, 0.5, -40)
+    TextLabel.Size = UDim2.new(1, -60, 0, 260)
+    TextLabel.Position = UDim2.new(0, 30, 0.5, -130)
     TextLabel.BackgroundTransparency = 1
     TextLabel.Text = ""
     TextLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
     TextLabel.Font = Enum.Font.GothamBold
-    TextLabel.TextSize = 40
+    TextLabel.TextSize = 30
+    TextLabel.TextWrapped = true
 
     BlackFrame.BackgroundTransparency = 1
     local fadeIn = TweenService:Create(BlackFrame, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {BackgroundTransparency = 0})
