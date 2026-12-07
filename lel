@@ -725,55 +725,41 @@ end
 -- ═══════════════════════════════════════════════════════
 -- SONIDO / MÚSICA
 -- ═══════════════════════════════════════════════════════
-local function UniversalPlay(id)
-    if not id or id == "" then return end
-    pcall(function()
-        local h = RE:FindFirstChild("1Player1sHous1e")
-        if h then h:FireServer("PickHouseMusicText", tostring(id), nil, true) end
-        local c = RE:FindFirstChild("1Player1sCa1r")
-        if c then
-            c:FireServer("Music", tostring(id), nil, true)
-            c:FireServer("VehicleMusicText", tostring(id), nil, true)
-        end
-        local s = RE:FindFirstChild("1NoMoto1rVehicle1s")
-        if s then s:FireServer("PickingScooterMusicText", tostring(id), nil, true) end
-        local pt = RE:FindFirstChild("PlayerToolEvent")
-        if pt then pt:FireServer("ToolMusicText", tostring(id), nil, true) end
-        local p = RE:FindFirstChild("Props")
-        if p then p:FireServer("PropMusicText", tostring(id), nil, true) end
-        local hr = RE:FindFirstChild("1Hors1eRemot1e")
-        if hr then hr:FireServer("HorseMusicText", tostring(id), nil, true) end
-    end)
-end
+local currentSound
 
 local function StopMusic()
+    if currentSound then
+        pcall(function()
+            currentSound:Stop()
+            currentSound:Destroy()
+        end)
+        currentSound = nil
+    end
     for _, v in pairs(SoundService:GetChildren()) do
         if v:IsA("Sound") and v.Name == "WelcomeSound" then
-            v:Stop()
-            v:Destroy()
+            pcall(function()
+                v:Stop()
+                v:Destroy()
+            end)
         end
     end
 end
 
 local function UniversalStop()
-    UniversalPlay("0")
+    StopMusic()
 end
 
-local currentSound
 local function NoGamePass(id)
     id = tostring(id or ""):match("%d+")
-    if not id then return end
-    if currentSound then
-        currentSound:Stop()
-        currentSound:Destroy()
-    end
+    if not id or id == "" or id == "0" then return end
+    StopMusic()
     local s = Instance.new("Sound")
     s.Name = "WelcomeSound"
     s.SoundId = "rbxassetid://" .. id
     s.Volume = 3
     s.Looped = true
     s.Parent = SoundService
-    s:Play()
+    pcall(function() s:Play() end)
     currentSound = s
 end
 
@@ -1018,7 +1004,7 @@ PlaysTb:AddTextBox({
 PlaysTb:AddButton({
     Name = "▶️ Reproducir ID Manual",
     Callback = function()
-        UniversalPlay(customID)
+        NoGamePass(customID)
         notify({Title="ID Manual", Text="Reproduciendo " .. tostring(customID), Duration=2, Success=true})
     end
 })
@@ -1042,7 +1028,6 @@ PlaysTb:AddButton({
 PlaysTb:AddButton({
     Name = "⏹️ Detener Música",
     Callback = function()
-        UniversalStop()
         StopMusic()
         notify({Title="⏹️ Detenido", Text="Música parada", Duration=2})
     end
@@ -1107,7 +1092,7 @@ PlaysTb:AddButton({
 })
 
 PlaysTb:AddToggle({
-    Name = "🌈 Vehicle RGB (necesitas gamepass)",
+    Name = "🌈 Vehicle RGB (necesitas gamepass de vehiculo color)",
     Default = false,
     Callback = function(v)
         vehicleRgb = v
@@ -1160,7 +1145,7 @@ local function BuildList(tab, catName)
             end
             for _, s in ipairs(list) do
                 if s.name == selected then
-                    UniversalPlay(s.id)
+                    NoGamePass(s.id)
                     notify({Title=s.name, Text="¡Reproduciendo!", Duration=2, Success=true})
                     break
                 end
@@ -1244,7 +1229,7 @@ FavTb:AddButton({
             notify({Title="⚠️ Sin selección", Text="Elige una canción en el dropdown", Duration=2, Warning=true})
             return
         end
-        UniversalPlay(favSelectedId)
+        NoGamePass(favSelectedId)
         notify({Title=favSelectedName, Text="¡Reproduciendo!", Duration=2, Success=true})
     end
 })
@@ -2158,7 +2143,7 @@ PropsTb:AddParagraph({
 })
 
 -- ═══════════════════════════════════════════════════════
--- CASA BAN TAB
+-- CASA BAN TAB — FULL
 -- ═══════════════════════════════════════════════════════
 local hkPlayers = game:GetService("Players")
 local hkWorkspace = game:GetService("Workspace")
@@ -2166,7 +2151,7 @@ local hkRS = game:GetService("ReplicatedStorage")
 local hkRunService = game:GetService("RunService")
 local hkMe = hkPlayers.LocalPlayer
 
-local hkPosicionDestino = Vector3.new(1019.4299926758, 73, -1101.2436523438)
+local hkPosicionDestino = Vector3.new(1186.555, 50, 1218.536)
 local hkModeloSilla = "CornerHills"
 
 local hkTarget = nil
@@ -2181,6 +2166,7 @@ local hkAntiSentarse = false
 local hkConexionesAntiSentarse = {}
 local hkRunning = false
 
+-- ─── ANTI-SIT ───────────────────────────────────────────
 local function hkAplicarAntiSentarse(personaje)
     if not personaje then return end
     local humanoide = personaje:FindFirstChildOfClass("Humanoid")
@@ -2255,6 +2241,7 @@ local function hkEstaSentado(jugador)
     return false
 end
 
+-- ─── HOUSE CHECK ────────────────────────────────────────
 local function hkVerificarCasa()
     local lotes = hkWorkspace:FindFirstChild("001_Lots")
     if not lotes then return false, nil end
@@ -2274,6 +2261,7 @@ local function hkVerificarCasa()
     return true, info
 end
 
+-- ─── BUY HOUSE ──────────────────────────────────────────
 local function hkComprarCasa()
     if hkBuyingHouse then return false end
     hkBuyingHouse = true
@@ -2338,6 +2326,7 @@ local function hkComprarCasa()
     return false
 end
 
+-- ─── CONES ──────────────────────────────────────────────
 local function hkObtenerConos()
     local carpeta = hkWorkspace:FindFirstChild("WorkspaceCom")
     if carpeta then carpeta = carpeta:FindFirstChild("001_TrafficCones") end
@@ -2358,6 +2347,7 @@ local function hkMoverConos(conos, posicion)
     end
 end
 
+-- ─── CLEAR ──────────────────────────────────────────────
 local function hkLimpiarObjetos()
     local evento = hkRS:FindFirstChild("RE")
     if evento then evento = evento:FindFirstChild("1Clea1rTool1s") end
@@ -2366,6 +2356,7 @@ local function hkLimpiarObjetos()
     return true
 end
 
+-- ─── TOOL EQUIP ─────────────────────────────────────────
 local function hkEquiparCreadorObjetos()
     local personaje = hkMe.Character
     if not personaje then return false end
@@ -2391,6 +2382,7 @@ local function hkEquiparCreadorObjetos()
     return false
 end
 
+-- ─── REQUEST PROP ───────────────────────────────────────
 local function hkSolicitarSilla()
     local evento = hkRS:FindFirstChild("RE")
     if evento then evento = evento:FindFirstChild("1Clea1rTool1s") end
@@ -2401,6 +2393,7 @@ local function hkSolicitarSilla()
     return true
 end
 
+-- ─── PLACE (Tool_PropMake) ──────────────────────────────
 local function hkColocarSilla(posicion)
     local personaje = hkMe.Character
     if not personaje then return false end
@@ -2408,14 +2401,23 @@ local function hkColocarSilla(posicion)
     if not herramienta then return false end
     local evento = herramienta:FindFirstChild("Tool_PropMake")
     if not evento then return false end
+
+    local modelo
     local carpetaModelos = hkWorkspace:FindFirstChild("Model")
-    if not carpetaModelos then return false end
-    local modelo = carpetaModelos:FindFirstChild(hkModeloSilla)
+    if carpetaModelos then
+        modelo = carpetaModelos:FindFirstChild(hkModeloSilla)
+    end
+    if not modelo then
+        local nodo = hkWorkspace:GetChildren()[23]
+        if nodo then modelo = nodo:GetChildren()[1347] end
+    end
     if not modelo then return false end
+
     pcall(function() evento:FireServer(modelo, posicion) end)
     return true
 end
 
+-- ─── TELEPORT + CLEAR + PLACE ───────────────────────────
 local function hkTeletransportarYColocar()
     hkActivarAntiSentarse()
     local personaje = hkMe.Character
@@ -2431,10 +2433,16 @@ local function hkTeletransportarYColocar()
         if not hkRunning then break end
         hkEquiparCreadorObjetos()
         task.wait(0.5)
+
         hkSolicitarSilla()
         task.wait(0.5)
+
+        hkLimpiarObjetos()
+        task.wait(0.5)
+
         hkColocarSilla(hkPosicionDestino)
         task.wait(1.0)
+
         local encontrados = hkObtenerConos()
         if #encontrados > 0 then conos = encontrados break end
         task.wait(0.5)
@@ -2446,6 +2454,7 @@ local function hkTeletransportarYColocar()
     return conos
 end
 
+-- ─── BAN FROM HOUSE ─────────────────────────────────────
 local function hkBanearDeCasa(jugador)
     if not jugador or not hkHouseData or not hkHouseData.Casa then return false end
     local miCasa = hkHouseData.Casa
@@ -2476,6 +2485,7 @@ local function hkBanearDeCasa(jugador)
     return true
 end
 
+-- ─── TELEPORT TARGET + BAN ──────────────────────────────
 local function hkTeletransportarACasa(jugador)
     if not jugador or not jugador.Character then return false end
     if not hkHouseData or not hkHouseData.CFrame then return false end
@@ -2497,6 +2507,7 @@ local function hkTeletransportarACasa(jugador)
     return true
 end
 
+-- ─── MONITOR ────────────────────────────────────────────
 local function hkIniciarMonitor()
     if hkMonitorThread then task.cancel(hkMonitorThread) hkMonitorThread = nil end
     if not hkTarget then return end
@@ -2516,6 +2527,7 @@ local function hkIniciarMonitor()
     end)
 end
 
+-- ─── START ──────────────────────────────────────────────
 local function hkIniciarTodo()
     if hkRunning then
         notify({Title="⚠️ Ya corriendo", Duration=2, Warning=true})
@@ -2573,6 +2585,7 @@ local function hkIniciarTodo()
     end)
 end
 
+-- ─── STOP ───────────────────────────────────────────────
 local function hkDetenerTodo()
     hkRunning = false
     hkFollowing = false
@@ -2583,6 +2596,9 @@ local function hkDetenerTodo()
     notify({Title="⏹️ Casa Ban parado", Duration=2})
 end
 
+-- ═══════════════════════════════════════════════════════
+-- UI
+-- ═══════════════════════════════════════════════════════
 HouseTb:AddSection("🎭 Configuración")
 
 local function hkObtenerListaJugadores()
@@ -2656,8 +2672,8 @@ HouseTb:AddButton({
 
 HouseTb:AddSection("ℹ️ Info")
 HouseTb:AddParagraph({
-    Title = "Cómo funciona",
-    Text = "1. Selecciona un jugador.\n2. Pulsa Iniciar.\n3. Compra casa (si no tienes).\n4. Se teletransporta a (1019, 73, -1101) y coloca los conos.\n5. Sigue al jugador con los conos.\n6. Cuando se siente → TP + conos + BAN."
+    Title = "Cómo funciona???",
+    Text = "Selecciona jugador y disfruta del poder UWU ONICHAN Miluu me hater numero 1."
 })
 
 -- ═══════════════════════════════════════════════════════
