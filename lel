@@ -818,6 +818,184 @@ end
 -- TABS
 -- ═══════════════════════════════════════════════════════
 local InfoTb = Window:MakeTab({"ℹ️ Información", "info"})
+
+-- ═══════════════════════════════════════════════════════
+-- LEADERBOARD DE TIEMPO DE USO (Firebase RTDB)
+-- ═══════════════════════════════════════════════════════
+do
+    local FIREBASE_URL = "https://leader-3b49e-default-rtdb.firebaseio.com"
+    local LB_NODE      = "leaderboard"
+    local FLUSH_EVERY  = 30
+    local LB_REFRESH   = 1
+    local LB_TOP       = 20
+
+    local function fbRequest(method, path, body)
+        local url = FIREBASE_URL .. "/" .. path .. ".json"
+        local req = (syn and syn.request) or (http and http.request) or request
+        if not req then return nil end
+        local opts = {Url = url, Method = method, Headers = {["Content-Type"] = "application/json"}}
+        if body ~= nil then opts.Body = HttpService:JSONEncode(body) end
+        local ok, res = pcall(req, opts)
+        if not ok or type(res) ~= "table" then return nil end
+        if res.StatusCode and res.StatusCode >= 200 and res.StatusCode < 300 then
+            if res.Body and res.Body ~= "" and res.Body ~= "null" then
+                local okd, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
+                if okd then return data end
+            end
+            return true
+        end
+        return nil
+    end
+
+    local LB_KEY        = tostring(player.UserId)
+    local lbBaseSeconds = 0
+    local lbSessionT0   = os.time()
+
+    do
+        local existing = fbRequest("GET", LB_NODE .. "/" .. LB_KEY)
+        if type(existing) == "table" and tonumber(existing.seconds) then
+            lbBaseSeconds = tonumber(existing.seconds)
+        end
+    end
+
+    local function lbTotalSeconds()
+        return lbBaseSeconds + (os.time() - lbSessionT0)
+    end
+
+    local function lbFlush()
+        fbRequest("PUT", LB_NODE .. "/" .. LB_KEY, {
+            seconds   = lbTotalSeconds(),
+            name      = player.Name,
+            display   = player.DisplayName,
+            userId    = player.UserId,
+            last_seen = os.time(),
+        })
+    end
+
+    task.spawn(function()
+        task.wait(2)
+        pcall(lbFlush)
+        while getgenv().KAZE_SCRIPT_ACTIVE do
+            task.wait(FLUSH_EVERY)
+            pcall(lbFlush)
+        end
+    end)
+    pcall(function()
+        game:BindToClose(function() pcall(lbFlush) end)
+    end)
+
+    local function lbFmt(s)
+        s = math.floor(s)
+        local d = math.floor(s / 86400); s = s % 86400
+        local h = math.floor(s / 3600);  s = s % 3600
+        local m = math.floor(s / 60);    s = s % 60
+        local out = {}
+        if d > 0 then table.insert(out, d .. "d") end
+        if h > 0 then table.insert(out, h .. "h") end
+        if m > 0 then table.insert(out, m .. "m") end
+        table.insert(out, s .. "s")
+        return table.concat(out, " ")
+    end
+
+    local function avatarThumb(uid)
+        return "rbxthumb://type=AvatarHeadShot&id=" .. tostring(uid) .. "&w=150&h=150"
+    end
+
+    local LeaderTb = Window:MakeTab({"🏆 Leaderboard", "trophy"})
+
+    -- INFO / RECOMPENSAS
+    LeaderTb:AddSection("🎁 Recompensas")
+    LeaderTb:AddParagraph({
+        Title = "RECOMPEZNAZ",
+        Text = "SI quedas top 1-3 ganas una etiqueta cuando hables por el chat saldra TOP(el numero que eres)!!!!"
+    })
+
+    -- slots fijos (se crean una vez, solo se actualizan)
+    local slots = {}
+
+    -- TOP 1-20 todo junto (medalla en 1-3, # en el resto)
+    LeaderTb:AddSection("🏆 Top 20 KAZE FANS")
+    for i = 1, LB_TOP do
+        local row = LeaderTb:AddImageParagraph({
+            Title = "—",
+            Text = "",
+            Image = "",
+            ImageSize = 36,
+            Circle = true,
+        })
+        pcall(function() row:Visible(false) end)
+        slots[i] = row
+    end
+
+    local medals = {"🥇", "🥈", "🥉"}
+
+    local function lbRefresh()
+        local data = fbRequest("GET", LB_NODE)
+        if type(data) ~= "table" then return end
+        local rows = {}
+        local meFound = false
+        for key, v in pairs(data) do
+            if type(v) == "table" and tonumber(v.seconds) then
+                local isMe = (tostring(v.userId) == LB_KEY) or (key == LB_KEY)
+                local secs = tonumber(v.seconds)
+                if isMe then
+                    meFound = true
+                    secs = math.max(secs, lbTotalSeconds()) -- tu tiempo en vivo
+                end
+                table.insert(rows, {
+                    name    = v.display or v.name or key,
+                    user    = v.name or key,
+                    uid     = v.userId or tonumber(key) or 0,
+                    seconds = secs,
+                    me      = isMe,
+                })
+            end
+        end
+        -- si aún no estás en firebase, métete con tu tiempo local
+        if not meFound then
+            table.insert(rows, {
+                name = player.DisplayName, user = player.Name,
+                uid = player.UserId, seconds = lbTotalSeconds(), me = true,
+            })
+        end
+        table.sort(rows, function(a, b) return a.seconds > b.seconds end)
+
+        -- rellenar los 20 slots
+        for i = 1, LB_TOP do
+            local r = rows[i]
+            local slot = slots[i]
+            if r then
+                local rank = medals[i] or ("#" .. i)
+                slot:Set(
+                    rank .. "  " .. r.name .. (r.me and "  (TÚ)" or ""),
+                    "@" .. r.user .. "  •  " .. lbFmt(r.seconds),
+                    avatarThumb(r.uid)
+                )
+                pcall(function() slot:Visible(true) end)
+            else
+                pcall(function() slot:Visible(false) end)
+            end
+        end
+
+    end
+
+    local lbBusy = false
+    local function lbTick()
+        if lbBusy then return end
+        lbBusy = true
+        pcall(lbRefresh)
+        lbBusy = false
+    end
+    lbTick()
+
+    task.spawn(function()
+        while getgenv().KAZE_SCRIPT_ACTIVE do
+            task.wait(LB_REFRESH)
+            lbTick()
+        end
+    end)
+end
+
 local ContactTb = Window:MakeTab({"📧 Contacto", "mail"})
 local PlaysTb = Window:MakeTab({"▶️ Play", "play"})
 local SongsTb = Window:MakeTab({"🎶 Música", "music"})
