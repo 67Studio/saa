@@ -2143,7 +2143,7 @@ PropsTb:AddParagraph({
 })
 
 -- ═══════════════════════════════════════════════════════
--- CASA BAN TAB — FULL
+-- CASA BAN TAB — FULL (ARRIVAL TRIGGER)
 -- ═══════════════════════════════════════════════════════
 local hkPlayers = game:GetService("Players")
 local hkWorkspace = game:GetService("Workspace")
@@ -2165,6 +2165,11 @@ local hkBuyingHouse = false
 local hkAntiSentarse = false
 local hkConexionesAntiSentarse = {}
 local hkRunning = false
+
+local hkArrivalRadius = 40
+local hkBanCooldown = 3
+local hkLastBan = 0
+local hkBannedThisRun = {}
 
 -- ─── ANTI-SIT ───────────────────────────────────────────
 local function hkAplicarAntiSentarse(personaje)
@@ -2417,7 +2422,7 @@ local function hkColocarSilla(posicion)
     return true
 end
 
--- ─── TELEPORT + CLEAR + PLACE ───────────────────────────
+-- ─── TELEPORT + PLACE (NO CLEAR HERE) ───────────────────
 local function hkTeletransportarYColocar()
     hkActivarAntiSentarse()
     local personaje = hkMe.Character
@@ -2435,9 +2440,6 @@ local function hkTeletransportarYColocar()
         task.wait(0.5)
 
         hkSolicitarSilla()
-        task.wait(0.5)
-
-        hkLimpiarObjetos()
         task.wait(0.5)
 
         hkColocarSilla(hkPosicionDestino)
@@ -2485,7 +2487,7 @@ local function hkBanearDeCasa(jugador)
     return true
 end
 
--- ─── TELEPORT TARGET + BAN ──────────────────────────────
+-- ─── TELEPORT TARGET + BAN (SIT PATH) ───────────────────
 local function hkTeletransportarACasa(jugador)
     if not jugador or not jugador.Character then return false end
     if not hkHouseData or not hkHouseData.CFrame then return false end
@@ -2507,19 +2509,54 @@ local function hkTeletransportarACasa(jugador)
     return true
 end
 
+-- ─── ARRIVAL CHECK ──────────────────────────────────────
+local function hkCercaDeMiCasa(jugador)
+    if not jugador or not jugador.Character then return false end
+    if not hkHouseData or not hkHouseData.CFrame then return false end
+    local raiz = jugador.Character:FindFirstChild("HumanoidRootPart")
+    if not raiz then return false end
+    local distancia = (raiz.Position - hkHouseData.CFrame.Position).Magnitude
+    return distancia <= hkArrivalRadius
+end
+
+-- ─── CLEAR THEN BAN ON ARRIVAL ──────────────────────────
+local function hkLimpiarYBanear(jugador)
+    if not jugador then return false end
+    if hkBannedThisRun[jugador.UserId] then return false end
+    local ahora = tick()
+    if (ahora - hkLastBan) < hkBanCooldown then return false end
+    hkLastBan = ahora
+
+    hkLimpiarObjetos()
+    task.wait(0.3)
+
+    hkBanearDeCasa(jugador)
+    hkBannedThisRun[jugador.UserId] = true
+    return true
+end
+
 -- ─── MONITOR ────────────────────────────────────────────
 local function hkIniciarMonitor()
     if hkMonitorThread then task.cancel(hkMonitorThread) hkMonitorThread = nil end
     if not hkTarget then return end
     hkMonitorThread = task.spawn(function()
         while hkRunning and hkTarget and hkTarget.Parent do
-            if hkEstaSentado(hkTarget) and hkHasHouse then
-                hkTeletransportarACasa(hkTarget)
-                if hkFollowing then
-                    hkFollowing = false
-                    if hkLoopThread then task.cancel(hkLoopThread) hkLoopThread = nil end
+            if hkHasHouse then
+                if hkEstaSentado(hkTarget) then
+                    hkTeletransportarACasa(hkTarget)
+                    if hkFollowing then
+                        hkFollowing = false
+                        if hkLoopThread then task.cancel(hkLoopThread) hkLoopThread = nil end
+                    end
+                    task.wait(0.3)
+                elseif hkCercaDeMiCasa(hkTarget) then
+                    hkLimpiarYBanear(hkTarget)
+                    if hkFollowing then
+                        hkFollowing = false
+                        if hkLoopThread then task.cancel(hkLoopThread) hkLoopThread = nil end
+                    end
+                    task.wait(0.3)
                 end
-                task.wait(0.3)
             end
             task.wait(0.3)
         end
@@ -2539,6 +2576,8 @@ local function hkIniciarTodo()
     end
     hkRunning = true
     hkFollowing = true
+    hkBannedThisRun = {}
+    hkLastBan = 0
     if hkLoopThread then task.cancel(hkLoopThread) hkLoopThread = nil end
     if hkMonitorThread then task.cancel(hkMonitorThread) hkMonitorThread = nil end
     notify({Title="🏠 Iniciando Casa Ban", Duration=2})
@@ -2572,6 +2611,7 @@ local function hkIniciarTodo()
             while hkFollowing and hkRunning do
                 if not hkTarget or not hkTarget.Character then break end
                 if hkEstaSentado(hkTarget) then break end
+                if hkCercaDeMiCasa(hkTarget) then break end
                 local raiz = hkTarget.Character:FindFirstChild("HumanoidRootPart")
                 if raiz then hkMoverConos(hkMyCones, raiz.Position) end
                 task.wait(0.05)
@@ -2593,6 +2633,7 @@ local function hkDetenerTodo()
     if hkLoopThread then task.cancel(hkLoopThread) hkLoopThread = nil end
     if hkMonitorThread then task.cancel(hkMonitorThread) hkMonitorThread = nil end
     hkMyCones = {}
+    hkBannedThisRun = {}
     notify({Title="⏹️ Casa Ban parado", Duration=2})
 end
 
