@@ -40,8 +40,8 @@ local LOADING_MESSAGES = {
 
 -- ===== AJUSTES DEL EFECTO =====
 local TYPE_SPEED  = 0.05   -- segundos entre cada letra al escribir
-local ERASE_SPEED = 0.035  -- segundos entre cada letra al borrar (más rápido queda mejor)
-local HOLD_TIME   = 1.2    -- tiempo que el texto se queda completo antes de borrarse
+local ERASE_SPEED = 0.0005  -- segundos entre cada letra al borrar (más rápido queda mejor)
+local HOLD_TIME   = 3   -- tiempo que el texto se queda completo antes de borrarse
 local CURSOR      = "|"    -- cursor que parpadea; pon "" para quitarlo
 
 -- ===== EFECTO MÁQUINA DE ESCRIBIR =====
