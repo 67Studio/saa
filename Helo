@@ -21,10 +21,7 @@ local PARTNER3_DISPLAY = "Soydepedrito6767"
 
 -- ===== TEXTOS (añade o quita los que quieras) =====
 local INTRO_MESSAGES = {
-    "PENSABAN QUE KAZE SE IBA?",
-    "NO, KAZE NUNCA SE VA!",
-    "KAZE SIEMPRE VUELVE",
-    "KAZE ON TOP",
+    ""Las canciones no suenan para la otra gente, BROOK PARCHEO LO D PONER MUSICA PARA TODOS",
 }
 
 local WRONG_GAME_MESSAGES = {
@@ -32,8 +29,6 @@ local WRONG_GAME_MESSAGES = {
 }
 
 local LOADING_MESSAGES = {
-    "Las canciones no suenan para la otra gente, BROOK PARCHEO LO D PONER MUSICA PARA TODOS",
-    "UwU",
     "Hola 😁",
 }
 
